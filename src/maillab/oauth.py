@@ -61,6 +61,11 @@ def refresh_access_token(
     token = payload.get("access_token") if isinstance(payload, dict) else None
     if not isinstance(token, str) or not token:
         error = payload.get("error") if isinstance(payload, dict) else None
-        safe_error = error if isinstance(error, str) and error.replace("_", "").isalnum() else "invalid_response"
+        known_errors = {
+            "invalid_request", "invalid_client", "invalid_grant",
+            "unauthorized_client", "unsupported_grant_type", "invalid_scope",
+            "server_error", "temporarily_unavailable",
+        }
+        safe_error = error if isinstance(error, str) and error in known_errors else "invalid_response"
         raise OAuthTokenError(f"OAuth token response did not contain an access token ({safe_error})")
     return token

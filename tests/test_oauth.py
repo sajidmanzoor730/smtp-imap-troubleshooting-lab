@@ -46,5 +46,13 @@ class OAuthRefreshTests(unittest.TestCase):
             refresh_access_token("https://oauth.example.test/token", "id", "refresh")
 
 
+    @patch("maillab.oauth.urlopen")
+    def test_unknown_provider_error_is_not_disclosed(self, urlopen):
+        urlopen.return_value = _Response({"error": "SensitiveToken123"})
+        with self.assertRaisesRegex(OAuthTokenError, "invalid_response") as ctx:
+            refresh_access_token("https://oauth.example.test/token", "id", "refresh")
+        self.assertNotIn("SensitiveToken123", str(ctx.exception))
+
+
 if __name__ == "__main__":
     unittest.main()

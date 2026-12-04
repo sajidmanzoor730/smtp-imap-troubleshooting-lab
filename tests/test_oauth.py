@@ -1,6 +1,8 @@
+import io
 import json
 import unittest
 from unittest.mock import patch
+from urllib.error import HTTPError
 
 from maillab.oauth import OAuthTokenError, refresh_access_token
 
@@ -34,6 +36,20 @@ class OAuthRefreshTests(unittest.TestCase):
         self.assertIn("refresh_token=refresh-secret", body)
         self.assertIn("client_secret=client-secret", body)
         self.assertNotIn("refresh-secret", repr(request.headers))
+
+    @patch("maillab.oauth.urlopen")
+    def test_http_error_closes_response_and_hides_body(self, urlopen):
+        for status in (400, 401, 429, 503):
+            with self.subTest(status=status):
+                body = io.BytesIO(b"provider-private-token")
+                urlopen.side_effect = HTTPError(
+                    "https://oauth.example.test/token", status,
+                    "provider-private-reason", {}, body,
+                )
+                with self.assertRaises(OAuthTokenError) as ctx:
+                    refresh_access_token("https://oauth.example.test/token", "id", "refresh")
+                self.assertEqual(str(ctx.exception), f"OAuth token endpoint returned HTTP {status}")
+                self.assertTrue(body.closed)
 
     def test_rejects_non_https_endpoint(self):
         with self.assertRaisesRegex(OAuthTokenError, "HTTPS"):

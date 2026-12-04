@@ -53,6 +53,11 @@ class NetworkTests(unittest.TestCase):
         d = classify_network(socket.timeout(), "tcp connect")
         self.assertIn("blocked or filtered", d.summary)
 
+    def test_timeout_during_tls_handshake(self):
+        d = classify_network(TimeoutError(), "tls handshake")
+        self.assertEqual(d.category, "tls")
+        self.assertEqual(d.summary, "TLS handshake stalled")
+
     def test_refused(self):
         self.assertEqual(classify_network(ConnectionRefusedError()).summary, "Connection refused")
 
@@ -72,6 +77,11 @@ class NetworkTests(unittest.TestCase):
 class ImapTests(unittest.TestCase):
     def test_auth_failed(self):
         self.assertEqual(classify_imap("[AUTHENTICATIONFAILED] Invalid credentials").category, "auth")
+
+    def test_missing_mailbox(self):
+        d = classify_imap("[NONEXISTENT] Mailbox does not exist")
+        self.assertEqual(d.category, "protocol")
+        self.assertEqual(d.summary, "Mailbox does not exist")
 
     def test_unavailable(self):
         self.assertEqual(classify_imap("[UNAVAILABLE] Too many connections").category, "transient")

@@ -52,7 +52,11 @@ def refresh_access_token(
             payload = json.loads(response.read().decode("utf-8"))
     except HTTPError as exc:
         # Do not include provider response bodies: they may contain identifiers.
-        raise OAuthTokenError(f"OAuth token endpoint returned HTTP {exc.code}") from None
+        try:
+            status = exc.code
+        finally:
+            exc.close()
+        raise OAuthTokenError(f"OAuth token endpoint returned HTTP {status}") from None
     except (URLError, TimeoutError, OSError):
         raise OAuthTokenError("Could not reach OAuth token endpoint") from None
     except (ValueError, UnicodeDecodeError):

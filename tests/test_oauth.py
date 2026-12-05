@@ -3,8 +3,9 @@ import json
 import unittest
 from unittest.mock import patch
 from urllib.error import HTTPError
+from urllib.request import Request
 
-from maillab.oauth import OAuthTokenError, refresh_access_token
+from maillab.oauth import OAuthTokenError, _RejectRedirects, refresh_access_token, urlopen
 
 
 class _Response:
@@ -39,7 +40,7 @@ class OAuthRefreshTests(unittest.TestCase):
 
     @patch("maillab.oauth.urlopen")
     def test_http_error_closes_response_and_hides_body(self, urlopen):
-        for status in (400, 401, 429, 503):
+        for status in (301, 302, 303, 307, 308, 400, 401, 429, 503):
             with self.subTest(status=status):
                 body = io.BytesIO(b"provider-private-token")
                 urlopen.side_effect = HTTPError(
@@ -50,6 +51,21 @@ class OAuthRefreshTests(unittest.TestCase):
                     refresh_access_token("https://oauth.example.test/token", "id", "refresh")
                 self.assertEqual(str(ctx.exception), f"OAuth token endpoint returned HTTP {status}")
                 self.assertTrue(body.closed)
+
+    def test_redirect_handler_refuses_all_redirect_statuses(self):
+        handler = _RejectRedirects()
+        request = Request("https://oauth.example.test/token", data=b"refresh_token=secret")
+        for status in (301, 302, 303, 307, 308):
+            for target in ("https://other.example.test/token", "http://oauth.example.test/token"):
+                with self.subTest(status=status, target=target):
+                    self.assertIsNone(handler.redirect_request(request, None, status, "", {}, target))
+
+    @patch("maillab.oauth.build_opener")
+    def test_transport_installs_redirect_rejection(self, build_opener):
+        request = Request("https://oauth.example.test/token", data=b"refresh_token=secret")
+        urlopen(request, timeout=3)
+        self.assertIsInstance(build_opener.call_args.args[0], _RejectRedirects)
+        build_opener.return_value.open.assert_called_once_with(request, timeout=3)
 
     def test_rejects_non_https_endpoint(self):
         with self.assertRaisesRegex(OAuthTokenError, "HTTPS"):

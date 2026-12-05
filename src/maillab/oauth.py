@@ -5,11 +5,23 @@ from __future__ import annotations
 import json
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
-from urllib.request import Request, urlopen
+from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 
 class OAuthTokenError(RuntimeError):
     """Safe-to-display token acquisition failure; never includes credentials."""
+
+
+class _RejectRedirects(HTTPRedirectHandler):
+    """Never follow redirects from a credential-bearing token request."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+def urlopen(request, *, timeout):
+    # Keep the transport seam mockable without changing the global opener.
+    return build_opener(_RejectRedirects()).open(request, timeout=timeout)
 
 
 def refresh_access_token(

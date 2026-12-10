@@ -269,3 +269,7 @@ CI runs the test suite across Python 3.11, 3.12 and 3.13. See [Contributing](CON
 *Built as a practical support-engineering lab: observe the protocol, isolate the failing layer, preserve evidence, and recommend the next safe action.*
 
 </div>
+
+## Diagnostic evidence handling
+
+Record the endpoint, port, TLS mode and protocol response stage when reproducing a lab failure. Distinguish connection failures from authentication failures, and redact credentials and message contents before sharing transcripts.

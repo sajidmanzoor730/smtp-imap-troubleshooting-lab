@@ -274,4 +274,4 @@ CI runs the test suite across Python 3.11, 3.12 and 3.13. See [Contributing](CON
 
 Record the endpoint, port, TLS mode and protocol response stage when reproducing a lab failure. Distinguish connection failures from authentication failures, and redact credentials and message contents before sharing transcripts.
 
-**Verification checklist:** Distinguish TCP connectivity, TLS negotiation, authentication and mailbox delivery; redact credentials and message contents from logs.
+**How to verify:** Start at the first failing protocol stage: connection, TLS, authentication, acceptance or mailbox retrieval. Record the server reply code and stage together. SMTP acceptance is not evidence that a message arrived in an inbox.
